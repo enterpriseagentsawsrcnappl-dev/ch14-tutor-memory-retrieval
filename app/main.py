@@ -29,7 +29,7 @@ app = FastAPI(
     version="0.1.0",
     description="Answers learner questions from course passages with citations, keeps session memory for the "
                 "current conversation, and stores long-term notes only after the learner agrees. Learners can "
-                "delete their notes. PRD: PRD-CH14-TUTOR-MEMORY-RETRIEVAL.",
+                "delete their notes.",
 )
 
 

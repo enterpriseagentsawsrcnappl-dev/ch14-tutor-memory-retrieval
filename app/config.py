@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     aws_region: str = "us-east-1"
     retrieval_k: int = 5                     # passages retrieved for each question
-    deletion_deadline_hours: int = 24        # PRD FR3: notes are forgotten within 24 hours of a request
+    deletion_deadline_hours: int = 24        # notes are forgotten within 24 hours of a request
 
 
 @lru_cache

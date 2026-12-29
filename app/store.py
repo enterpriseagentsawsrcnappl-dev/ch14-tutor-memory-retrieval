@@ -1,6 +1,6 @@
 """Document store. MemoryStore for tests and demos; PostgresStore for the compose stack.
 
-One table, `records(kind, id, data jsonb)`, keeps the project small. The PRD data model is
+One table, `records(kind, id, data jsonb)`, keeps the project small. The data model is
 expressed as record kinds: learner, passage, session_turn (short term), learner_note (long term).
 `delete` exists so a learner's notes can be forgotten on request.
 """

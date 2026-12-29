@@ -5,9 +5,66 @@ It keeps two kinds of memory: session memory for the current conversation, and l
 stored only after the learner agrees. Learners can delete their notes. All data is synthetic, and the tutor is for
 adult learners only.
 
-PRD: [PRD-CH14-TUTOR-MEMORY-RETRIEVAL](../../PRDs/PRD-CH14-TUTOR-MEMORY-RETRIEVAL.md)
-
 This is a teaching exercise for chapter 14. The code runs locally with no AWS credentials. It is not production code.
+
+## Architecture and flow diagrams
+
+Short forms. Full diagrams with notes are in [docs/architecture.md](docs/architecture.md), [docs/request-flow.md](docs/request-flow.md), [docs/agentic-flow.md](docs/agentic-flow.md) and [docs/mcp-agent-invocations.md](docs/mcp-agent-invocations.md).
+
+Components:
+
+```mermaid
+flowchart LR
+    Learner["Learner (X-Learner-Id)"] --> API["app/main.py FastAPI"]
+    API --> Agent["app/agent.py TutorAgent"]
+    Agent --> Tools["app/tools.py retrieval and memory"]
+    Tools --> Store["app/store.py Store"]
+```
+
+Request flow:
+
+```mermaid
+sequenceDiagram
+    participant Client as Learner client
+    participant API as app/main.py
+    participant Agent as TutorAgent
+    participant Store as Store
+    Client->>API: POST /v1/sessions/session_id/messages
+    API->>Agent: handle(learner_id, session_id, question)
+    Agent->>Store: passages, notes, session turns
+    API-->>Client: 200 ReplyOut with citations
+```
+
+Agentic flow:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Authenticate
+    Authenticate --> Denied: unknown or not adult
+    Authenticate --> Retrieve: eligible
+    Retrieve --> Answer: passage cited
+    Retrieve --> NotCovered: no passage
+    Answer --> PendingNote: misconception
+    PendingNote --> Stored: learner agrees
+    PendingNote --> Discarded: learner declines
+    Stored --> [*]
+    Discarded --> [*]
+    NotCovered --> [*]
+    Answer --> [*]
+    Denied --> [*]
+```
+
+MCP and agent tool invocations:
+
+```mermaid
+sequenceDiagram
+    participant Agent as TutorAgent
+    participant MCP as app/mcp_server.py (FastMCP)
+    participant Tools as app/tools.py
+    Agent->>Tools: search_passages, propose_note
+    MCP->>Tools: course.search, memory.notes
+    MCP->>Tools: memory.forget (delete_all_notes)
+```
 
 ## Architecture
 
@@ -47,7 +104,7 @@ Key rules:
 - Session turns and replies are masked for card numbers and email addresses.
 - The tutor does not guess: when no passage matches, it says the topic is not covered.
 - Learning designers see pseudonyms, topics and statuses at `/v1/review/notes`, not learner ids.
-- Minors (`age_band` other than `adult`) are refused with 403. This is an explicit PRD scope limit.
+- Minors (`age_band` other than `adult`) are refused with 403. This is an explicit scope limit.
 - No LangGraph: the flow has one step per turn and a consent record, so a plain loop is enough.
 
 ## Endpoints
@@ -106,7 +163,7 @@ python -m pytest -q tests/unit --cov=app --cov-report=term
 Measured: **41 passed**, line coverage **94%** of `app/`. Uncovered lines are the Bedrock adapter and the
 PostgresStore (exercised by the Compose check above).
 
-Tests named after the PRD acceptance criteria and rules:
+Tests named after the acceptance criteria and rules:
 
 - `test_retrieval_recall_at_5_is_at_least_0_8_on_60_labelled_questions`
 - `test_answers_cite_the_course_passage_used`
